@@ -32,7 +32,7 @@ from .tools import ALL_TOOLS, TOOLS_BY_CATEGORY
 
 PORTAL_GATEWAY = "https://api.cortensor.app/v1"
 PORTAL_MODEL = "oss-20b"
-DEFAULT_OPENROUTER_MODEL = "openrouter/free"
+DEFAULT_OPENROUTER_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
 
 ORCHESTRATOR_INSTRUCTIONS = (
     "You are BuidlProof, an auditor of hackathon submission claims. "
@@ -109,7 +109,7 @@ def build_orchestrator(session_id: str = "buidlproof-audit") -> tuple[Agent, dic
     choice = select_provider()
     if choice.name != "openrouter":
         raise RuntimeError(f"Tool-loop agent needs OpenRouter; selected provider: {choice.name}. {choice.reason}")
-    model = f"openrouter:{choice.model}"
+    model = choice.model
     peers = build_category_agents(model)
     orchestrator = Agent(
         name="buidlproof-orchestrator",
@@ -153,7 +153,7 @@ def run_portal_summary_turn(report: ProofReport, *, timeout_seconds: int = 300) 
     agent = Agent(
         name="buidlproof-portal-summary",
         instructions="Summarise the Proof Report in three sentences. Do not change any verdict.",
-        model=f"cortensor-portal:{PORTAL_MODEL}",
+        model=PORTAL_MODEL,
         session_id="buidlproof-portal",
     )
     try:

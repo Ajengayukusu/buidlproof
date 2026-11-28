@@ -29,7 +29,7 @@ so instead of implying it was run.
   the report. The typed model still does its job — the renderer only reads
   validated objects, and invalid snapshots fail loudly on load.
 
-## 3. Subagents and handoffs — IMPLEMENTED, not yet run live
+## 3. Subagents and handoffs — RUN LIVE, with free-tier limits found
 
 - Real signatures, introspected from the wheel:
   `subagent(parent, *, instructions, model, tools, output_type, name,
@@ -38,10 +38,20 @@ so instead of implying it was run.
   `handoffs=[...]` on `Agent`.
 - BuidlProof builds one bounded subagent per claim category from the
   orchestrator, plus standalone category agents exposed as handoffs
-  (`buidlproof/agent.py`). A live delegation run needs an OpenRouter key,
-  which we did not have during this build; the code path is written against
-  the introspected signatures and is exercised the moment a key is set.
-  We flag this as the entry's main untested surface.
+  (`buidlproof/agent.py`).
+- Live run (28 Nov 2026, OpenRouter free tier, model
+  `nvidia/nemotron-3-ultra-550b-a55b:free`): the orchestrator built its
+  category subagents and called `extract_readme_claims` through the real
+  tool loop, returning the correct grouped counts for BriefMinion
+  (5 link, 3 setup, 2 tests). The tool loop itself works live.
+- Two free-tier limits stopped a single-turn full audit, and both are
+  provider-side, not SDK-side: (1) a 10-claim audit turn exceeded the
+  decision token budget mid-run; (2) OpenRouter's account-wide
+  free-models-per-day quota then ran out (50 requests/day without
+  credits). Practical consequence: on the free tier, audit per category
+  in separate turns (exactly what the subagents are for) and keep each
+  turn small. The deterministic runner remains the source of truth and
+  produces the identical Proof Report with no model at all.
 
 ## 4. Sessions and thread continuation — WORKED
 
@@ -92,6 +102,14 @@ so instead of implying it was run.
   not expose tool/function calling. Portal was not called live (no key had
   been issued to us at build time; a request to the hackathon team is
   pending in the Cortensor Discord #support channel).
+- Two real bugs found by the first live OpenRouter run (28 Nov 2026):
+  (1) A model string in `provider:model` form (`openrouter:openrouter/free`)
+  is sent to the provider verbatim and rejected with HTTP 400; the Agent
+  model must be the plain model ID, with the provider taken from config.
+  (2) Bracketed IPv6 entries in `NO_PROXY` (for example `[::1]`) crash the
+  gateway URL parsing with `Invalid port: ':1]'`; a plain
+  `localhost,127.0.0.1` NO_PROXY avoids it. Both are recorded here as
+  building-block feedback; BuidlProof's code now uses plain model IDs.
 
 ## 9. Version note
 

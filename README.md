@@ -74,7 +74,7 @@ python -m buidlproof sdk-check
 
 | Provider | Env var | Role |
 | --- | --- | --- |
-| OpenRouter | `OPENROUTER_API_KEY` | Tool loop. The agent calls the checker tools and delegates per category. Default model `openrouter/free`, override with `BUIDLPROOF_OPENROUTER_MODEL`. |
+| OpenRouter | `OPENROUTER_API_KEY` | Tool loop. The agent calls the checker tools and delegates per category. Default model `nvidia/nemotron-3-ultra-550b-a55b:free`, override with `BUIDLPROOF_OPENROUTER_MODEL`. |
 | Cortensor Portal | `CORTENSOR_API_KEY` | No-tool summary turn only (`cortensor-portal`, model `oss-20b`, gateway `api.cortensor.app/v1`). The hosted Portal route does not expose tool calling, so it never runs the audit loop. |
 | Echo | none | SDK wiring check via `buidlproof sdk-check`. |
 
