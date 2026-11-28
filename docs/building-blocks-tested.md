@@ -1,0 +1,129 @@
+# Building Blocks Tested — BuidlProof on OpenMinion 0.1.22
+
+What we tested, what worked, what differed, and what we learned. Everything
+below was verified against the installed `openminion==0.1.22` wheel and the
+official docs at openminion.com/docs during the build (28 Nov 2026). Where a
+block could not be exercised end to end without a paid provider key, we say
+so instead of implying it was run.
+
+## 1. Agent facade and decorated tools — WORKED
+
+- `from openminion import Agent, tool` with
+  `@tool(min_scope="READ_ONLY", idempotent=True)` behaves exactly as the
+  Python SDK Quickstart shows. All six BuidlProof checkers are exposed this
+  way in `buidlproof/tools.py` (five category checkers plus the claim
+  extractor).
+- Verified live with the credential-free echo provider: an `Agent` run with
+  a decorated tool and `forced_tools` completed with `run_state=completed`,
+  and a second turn in the same `session_id` continued the session. Our
+  `buidlproof sdk-check` command reproduces this in an isolated config.
+- Honest limit: echo proves wiring (config, session, run lifecycle). It does
+  not call a model, so it does not prove model-selected tool use.
+
+## 2. Typed output (Pydantic) — WORKED, with a design note
+
+- `output_type=` and `AgentOutputValidationError.raw_text` exist as
+  documented. Our `ProofReport` is a Pydantic model, but it is produced by
+  the deterministic engine, not by the model: an auditor's verdicts must be
+  reproducible, so the LLM layer explains tool results instead of inventing
+  the report. The typed model still does its job — the renderer only reads
+  validated objects, and invalid snapshots fail loudly on load.
+
+## 3. Subagents and handoffs — IMPLEMENTED, not yet run live
+
+- Real signatures, introspected from the wheel:
+  `subagent(parent, *, instructions, model, tools, output_type, name,
+  timeout_seconds, deadline_iso, memory, memory_posture, memory_grant_id)`
+  and `Handoff(target, name=None, description=None)`, passed via
+  `handoffs=[...]` on `Agent`.
+- BuidlProof builds one bounded subagent per claim category from the
+  orchestrator, plus standalone category agents exposed as handoffs
+  (`buidlproof/agent.py`). A live delegation run needs an OpenRouter key,
+  which we did not have during this build; the code path is written against
+  the introspected signatures and is exercised the moment a key is set.
+  We flag this as the entry's main untested surface.
+
+## 4. Sessions and thread continuation — WORKED
+
+- Explicit `session_id=` at construction and per call, and `thread_id=` to
+  answer a waiting confirmation, match the docs. Echo runs confirmed
+  session persistence across turns.
+- BuidlProof's own audit memory is file-based JSON per target, because an
+  audit snapshot must outlive any single runtime session and be diffable
+  outside the agent. The two mechanisms are complementary, not competing.
+
+## 5. MemoryBundle — WORKED, found in an unexpected place
+
+- `MemoryBundle` is a real root export, but it lives in
+  `openminion.modules.memory.portability` (lazy-loaded; it does not appear
+  in `dir(openminion)`). Shape: `version="memory_bundle.v1"`,
+  `items: list[dict]`, `metadata: dict`.
+- We export every audit snapshot as a MemoryBundle JSON next to the plain
+  snapshot, so audit history can move through OpenMinion's own memory
+  portability format. Covered by a unit test that parses the bundle back.
+
+## 6. Permissions and approvals — WORKED as documented
+
+- `run(..., approval_callback=...)` is a real parameter, and the permission
+  postures (Read only, Ask, Workspace auto, Full access) are real.
+- BuidlProof mirrors the same posture in its own surface: audits are
+  read-only, and the one write it performs (the report) needs an explicit
+  approval when the path leaves the workspace. Unit-tested both ways.
+
+## 7. Diagnostics: doctor, verify, status, tools — WORKED, one surprise
+
+- `openminion config init --provider echo --force`, `doctor`, `verify`,
+  and `tools list` all ran. `doctor` gave useful security posture checks.
+- Surprises: `openminion status` requires a subcommand (bare `status`
+  errors), and in a bare echo sandbox `verify` reports `unit: fail` and
+  `skills: fail` with `smoke: ok` — worth a clearer first-run message,
+  because a new builder cannot tell whether their setup or the sandbox
+  baseline is at fault.
+
+## 8. Providers: OpenRouter and Cortensor Portal — CONFIG VERIFIED
+
+- Presets introspected from the installed `setup_catalog`: `openrouter`
+  (env `OPENROUTER_API_KEY`, base `https://openrouter.ai/api/v1`),
+  `cortensor-portal` (env `CORTENSOR_API_KEY`, model `oss-20b`, endpoint
+  `https://api.cortensor.app/v1`, OpenAI adapter), `cortensor-router`.
+  This matches the docs' Cortensor provider page exactly.
+- Provider selection in BuidlProof: OpenRouter gets the tool loop; Portal
+  gets a no-tool summary turn only, because the hosted Portal route does
+  not expose tool/function calling. Portal was not called live (no key had
+  been issued to us at build time; a request to the hackathon team is
+  pending in the Cortensor Discord #support channel).
+
+## 9. Version note
+
+- The docs present 0.1.22 as the current public preview while PyPI already
+  serves 0.1.23 and 0.1.24. We pinned `openminion==0.1.22` to match the
+  hackathon brief and the docs, and recorded the difference here rather
+  than silently upgrading.
+
+## 10. Findings from our own tooling (link checking)
+
+Two environment realities any agent doing live link checks will hit:
+
+- httpx 0.29 crashes building proxy mounts when `NO_PROXY` contains
+  bracketed IPv6 entries (`[::1]`). Fix: construct the client with
+  `trust_env=False` and pass the proxy explicitly.
+- Behind a TLS-intercepting egress proxy, certifi rejects every
+  certificate while the OS trust store verifies fine. Fix: verify against
+  `ssl.create_default_context()`, like browsers and git do. Some sites
+  (DoraHacks) also answer 405 to a bare library user agent and 200 to a
+  browser one; we send browser headers.
+- Live links also flap: YouTube answered 200 on one audit of the same repo
+  and 429 on the next. The link checker retries a transient 429/503 exactly
+  once before failing a claim, and the evidence string records both codes.
+
+## What we learned
+
+1. The SDK's public surface is small and honest: Agent, tool, subagent,
+   Handoff, MemoryBundle, and typed results cover a real application
+   without reaching into internal modules.
+2. Deterministic tools plus an LLM orchestrator beats either alone for
+   verification work: the verdicts stay reproducible, the agent adds
+   delegation and explanation.
+3. Document the untested surface. "Implemented against the real signature,
+   not yet run live" is a stronger submission statement than a screenshot
+   of a run that never happened.
