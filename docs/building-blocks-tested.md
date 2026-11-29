@@ -29,7 +29,7 @@ so instead of implying it was run.
   the report. The typed model still does its job — the renderer only reads
   validated objects, and invalid snapshots fail loudly on load.
 
-## 3. Subagents and handoffs — RUN LIVE, with free-tier limits found
+## 3. Subagents and handoffs — RUN LIVE PER CATEGORY (29 Nov 2026)
 
 - Real signatures, introspected from the wheel:
   `subagent(parent, *, instructions, model, tools, output_type, name,
@@ -43,15 +43,52 @@ so instead of implying it was run.
   `nvidia/nemotron-3-ultra-550b-a55b:free`): the orchestrator built its
   category subagents and called `extract_readme_claims` through the real
   tool loop, returning the correct grouped counts for BriefMinion
-  (5 link, 3 setup, 2 tests). The tool loop itself works live.
-- Two free-tier limits stopped a single-turn full audit, and both are
-  provider-side, not SDK-side: (1) a 10-claim audit turn exceeded the
-  decision token budget mid-run; (2) OpenRouter's account-wide
-  free-models-per-day quota then ran out (50 requests/day without
-  credits). Practical consequence: on the free tier, audit per category
-  in separate turns (exactly what the subagents are for) and keep each
-  turn small. The deterministic runner remains the source of truth and
-  produces the identical Proof Report with no model at all.
+  (5 link, 3 setup, 2 tests). The tool loop itself works live. A
+  single-turn full audit then stopped on the free tier's decision token
+  budget, and the account-wide free-models-per-day quota ran out
+  (50 requests/day without credits). Practical consequence: on the free
+  tier, audit per category in separate turns (exactly what the subagents
+  are for) and keep each turn small. The deterministic runner remains the
+  source of truth and produces the identical Proof Report with no model
+  at all.
+- Live per-category run (29 Nov 2026, same model and tier, fresh clone of
+  BriefMinion at `/tmp/briefminion-live`, target commit `a60aa83`): one
+  small turn per category, each child calling only its own check tool and
+  reporting the tool verdict verbatim.
+  - Tests (2 claims): 2 PASS, live. Both "37 tests" claims returned the
+    tool verdict "Found 37 test cases in 5 files" (test_agent.py: 8,
+    test_mock_e2e.py: 2, test_models.py: 4).
+  - Setup (3 claims): 3 PASS, live. All three setup steps returned their
+    tool verdicts verbatim (`python3 -m venv .venv`, `pip install -r
+    requirements.txt` found at requirements.txt, `pip install -e .`).
+  - Links (5 claims): NOT verified through the LLM loop. In both link
+    turns (3 + 2 claims) the model refused to call the check tool and
+    answered with a grounding refusal instead ("couldn't provide a
+    grounded current general answer ... Missing exact-date evidence").
+    A rephrased tool-first retry then hit OpenRouter's
+    free-models-per-day quota, which the day's turns had exhausted; no
+    paid credits were added. The deterministic engine checked the same
+    5 links in the same session: all 5 PASS (HTTP 200, including the
+    YouTube link, no 429, no retry needed), so the deterministic report
+    still stands at 10/10 PASS.
+  - Orchestrator probe the same morning: `extract_readme_claims`
+    through the real tool loop returned the correct grouped counts again
+    (5 link, 3 setup, 2 tests).
+- Two setup findings from the 29 Nov run:
+  1. Category subagents built by `build_category_subagents()` were
+     created without a model, so they fell back to the runtime's default
+     provider (echo) and parroted the prompt instead of calling their
+     tool. Fixed: `build_orchestrator()` now passes its model to every
+     child (`buidlproof/agent.py`). A child given a model while the
+     default provider is still echo fails loudly ("Runtime model
+     overrides are not supported for the echo provider") instead of
+     silently echoing.
+  2. The live run needs the OpenMinion config default provider set to
+     openrouter first (`openminion config init --provider openrouter`,
+     run from the repo directory; the shipped `.openminion` config
+     defaults to echo). This matches the 28 Nov setup; without it every
+     live turn fails at config resolution. The config file itself is
+     local-only and not committed.
 
 ## 4. Sessions and thread continuation — WORKED
 

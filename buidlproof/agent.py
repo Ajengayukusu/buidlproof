@@ -65,8 +65,13 @@ def select_provider(env: dict | None = None) -> ProviderChoice:
     return ProviderChoice("none", reason="No provider key set; deterministic audit only.")
 
 
-def build_category_subagents(parent: Agent) -> dict[ClaimCategory, Agent]:
-    """Create one bounded child agent per claim category via ``subagent()``."""
+def build_category_subagents(parent: Agent, model: str | None = None) -> dict[ClaimCategory, Agent]:
+    """Create one bounded child agent per claim category via ``subagent()``.
+
+    The model must be passed explicitly: a child built without one falls
+    back to the runtime's default provider (echo), so it would parrot the
+    prompt instead of calling its check tool.
+    """
     children: dict[ClaimCategory, Agent] = {}
     for category, tools in TOOLS_BY_CATEGORY.items():
         children[category] = subagent(
@@ -77,6 +82,7 @@ def build_category_subagents(parent: Agent) -> dict[ClaimCategory, Agent]:
                 "Use your check tool for every claim and report the tool verdict verbatim."
             ),
             tools=tools,
+            model=model,
             timeout_seconds=180,
         )
     return children
@@ -119,7 +125,7 @@ def build_orchestrator(session_id: str = "buidlproof-audit") -> tuple[Agent, dic
         model=model,
         session_id=session_id,
     )
-    children = build_category_subagents(orchestrator)
+    children = build_category_subagents(orchestrator, model=model)
     return orchestrator, children
 
 
