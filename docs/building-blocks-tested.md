@@ -74,6 +74,31 @@ so instead of implying it was run.
   - Orchestrator probe the same morning: `extract_readme_claims`
     through the real tool loop returned the correct grouped counts again
     (5 link, 3 setup, 2 tests).
+- Links retry (30 Nov 2026, same model and tier, one URL per turn, same
+  directive prompt, one retry per URL; raw results in the goal's
+  `hidden_files/live-audit-links-2026-11-30.json`):
+  - 3 of 5 links verified live through the LLM tool loop, all PASS
+    (HTTP 200): the YouTube demo link, `dorahacks.io/build/51475`, and
+    `dorahacks.io/hackathon/2418/detail`. Two of those verdicts arrived
+    wrapped in an `{"outputs": {"data": ...}}` envelope, so a naive
+    substring check for `"status"` misses them — the raw text must be
+    inspected, not just pattern-matched.
+  - The BriefMinion repo link was NOT verified live: the model refused
+    to call the tool in both attempts with the same grounding refusal as
+    29 Nov ("Missing exact-date evidence for an exact-date freshness
+    answer"). The refusal is model behaviour, not a dead link: the
+    deterministic checker re-ran the same URL the same morning and got
+    HTTP 200 (PASS).
+  - The OpenMinion repo link was NOT verified live: both attempts hit
+    OpenRouter's `free-models-per-day` quota, exhausted after the first
+    7 turns of the run. No paid credits were added. The deterministic
+    checker re-ran the same URL the same morning and got HTTP 200
+    (PASS).
+  - Net result: the deterministic engine still stands at 10/10 PASS
+    (5/5 links HTTP 200, re-checked 30 Nov), and the LLM loop now
+    independently confirms 3 of the 5 links. The remaining gap is
+    confined to this free-tier model's refusal/quota behaviour, not to
+    the links or the tool wiring.
 - Two setup findings from the 29 Nov run:
   1. Category subagents built by `build_category_subagents()` were
      created without a model, so they fell back to the runtime's default
