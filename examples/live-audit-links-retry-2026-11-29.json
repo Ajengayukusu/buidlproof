@@ -1,0 +1,17 @@
+{
+  "link-retry-1": {
+    "urls": [
+      "https://github.com/andiPangeranm142/briefminion.git",
+      "https://www.youtube.com/watch?v=nSxZCcTDRuU",
+      "https://dorahacks.io/build/51475"
+    ],
+    "result": "ERROR: ProviderError: RATE_LIMITED: The configured model provider could not continue this turn because it reported a quota, billing, or rate-limit block (openrouter rate limited: Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a...). Please retry shortly or check the provider quota/billing state and try again."
+  },
+  "link-retry-2": {
+    "urls": [
+      "https://dorahacks.io/hackathon/2418/detail",
+      "https://github.com/OpenMinion/openminion"
+    ],
+    "result": "ERROR: ProviderError: RATE_LIMITED: The configured model provider could not continue this turn because it reported a quota, billing, or rate-limit block (openrouter rate limited: Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a...). Please retry shortly or check the provider quota/billing state and try again."
+  }
+}

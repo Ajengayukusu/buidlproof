@@ -1,0 +1,36 @@
+{
+  "tests-1": {
+    "category": "tests",
+    "claims": [
+      "37 tests, no model key needed: RSS parsing (Bing + Google), HTML",
+      "tests/          pytest suite (37 tests)"
+    ],
+    "result": "openminion: Claim 1: README says '37' tests → PASS — Found 37 test cases in 5 files. tests/test_agent.py: 8 cases; tests/test_mock_e2e.py: 2 cases; tests/test_models.py: 4 cases. Claim 2: README says '37' tests → PASS — Found 37 test cases in 5 files. tests/test_agent.py: 8 cases; tests/test_mock_e2e.py: 2 cases; tests/test_models.py: 4 cases."
+  },
+  "setup-2": {
+    "category": "setup",
+    "claims": [
+      "Setup step: `python3 -m venv .venv`",
+      "Setup step: `python -m pip install -r requirements.txt`",
+      "Setup step: `python -m pip install -e .`"
+    ],
+    "result": "openminion: **Setup Claim Verification Results for `/tmp/briefminion-live`:**\n\n1. **`python3 -m venv .venv`**\n**PASS** — Setup step `python3 -m venv .venv` recorded; no file dependency to verify.\n\n2. **`python -m pip install -r requirements.txt`**\n**PASS** — Command references requirements.txt, found at requirements.txt.\n\n3. **`python -m pip install -e .`**\n**PASS** — Setup step `python -m pip install -e .` recorded; no file dependency to verify."
+  },
+  "link-3": {
+    "category": "link",
+    "claims": [
+      "https://github.com/andiPangeranm142/briefminion.git",
+      "https://www.youtube.com/watch?v=nSxZCcTDRuU",
+      "https://dorahacks.io/build/51475"
+    ],
+    "result": "openminion: I couldn't provide a grounded current general answer because Missing exact-date evidence for an exact-date freshness answer.. Please retry with live data available so I can answer with sources and an exact date."
+  },
+  "link-4": {
+    "category": "link",
+    "claims": [
+      "https://dorahacks.io/hackathon/2418/detail",
+      "https://github.com/OpenMinion/openminion"
+    ],
+    "result": "openminion: I couldn't provide a grounded current general answer because Missing exact-date evidence for an exact-date freshness answer.. Please retry with live data available so I can answer with sources and an exact date."
+  }
+}

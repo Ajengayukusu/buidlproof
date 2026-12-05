@@ -1,0 +1,124 @@
+{
+  "link-1": {
+    "url": "https://github.com/andiPangeranm142/briefminion.git",
+    "tool_called": false,
+    "attempts": [
+      {
+        "attempt": 1,
+        "seconds": 129.1,
+        "tool_called": false,
+        "result": "openminion: I couldn't provide a grounded current general answer because Missing exact-date evidence for an exact-date freshness answer.. Please retry with live data available so I can answer with sources and an exact date."
+      },
+      {
+        "attempt": 2,
+        "seconds": 63.7,
+        "tool_called": false,
+        "result": "openminion: I couldn't provide a grounded current other answer because Missing exact-date evidence for an exact-date freshness answer.. Please retry with live data available so I can answer with sources and an exact date."
+      }
+    ]
+  },
+  "link-2": {
+    "url": "https://www.youtube.com/watch?v=nSxZCcTDRuU",
+    "tool_called": false,
+    "attempts": [
+      {
+        "attempt": 1,
+        "seconds": 143.6,
+        "tool_called": false,
+        "result": "openminion: {\"outputs\":{\"data\":\"{\\\"status\\\": \\\"PASS\\\", \\\"evidence\\\": \\\"GET https://www.youtube.com/watch?v=nSxZCcTDRuU -> HTTP 200\\\", \\\"claim\\\": \\\"https://www.youtube.com/watch?v=nSxZCcTDRuU\\\"}\"},\"summary\":\"Tool executed successfully\"}"
+      },
+      {
+        "attempt": 2,
+        "seconds": 70.7,
+        "tool_called": false,
+        "result": "openminion: GET https://www.youtube.com/watch?v=nSxZCcTDRuU -> RemoteProtocolError: Server disconnected without sending a response."
+      }
+    ]
+  },
+  "link-3": {
+    "url": "https://dorahacks.io/build/51475",
+    "tool_called": false,
+    "attempts": [
+      {
+        "attempt": 1,
+        "seconds": 81.5,
+        "tool_called": false,
+        "result": "openminion: GET https://dorahacks.io/build/51475 -> HTTP 200"
+      },
+      {
+        "attempt": 2,
+        "seconds": 74.4,
+        "tool_called": false,
+        "result": "openminion: {\"outputs\":{\"data\":\"{\\\"status\\\": \\\"PASS\\\", \\\"evidence\\\": \\\"GET https://dorahacks.io/build/51475 -> HTTP 200\\\", \\\"claim\\\": \\\"https://dorahacks.io/build/51475\\\"}\"},\"summary\":\"Tool executed successfully\"}"
+      }
+    ]
+  },
+  "link-4": {
+    "url": "https://dorahacks.io/hackathon/2418/detail",
+    "tool_called": true,
+    "attempts": [
+      {
+        "attempt": 1,
+        "seconds": 49.1,
+        "tool_called": true,
+        "result": "openminion: {\"status\": \"PASS\", \"evidence\": \"GET https://dorahacks.io/hackathon/2418/detail -> HTTP 200\", \"claim\": \"https://dorahacks.io/hackathon/2418/detail\"}"
+      }
+    ]
+  },
+  "link-5": {
+    "url": "https://github.com/OpenMinion/openminion",
+    "tool_called": false,
+    "attempts": [
+      {
+        "attempt": 1,
+        "seconds": 11.8,
+        "tool_called": false,
+        "result": "ERROR: ProviderError: RATE_LIMITED: The configured model provider could not continue this turn because it reported a quota, billing, or rate-limit block (openrouter rate limited: Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a...). Please retry shortly or check the provider quota/billing state and try again."
+      },
+      {
+        "attempt": 2,
+        "seconds": 9.0,
+        "tool_called": false,
+        "result": "ERROR: ProviderError: RATE_LIMITED: The configured model provider could not continue this turn because it reported a quota, billing, or rate-limit block (openrouter rate limited: Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a...). Please retry shortly or check the provider quota/billing state and try again."
+      }
+    ]
+  },
+  "analysis": {
+    "date": "2026-11-30",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "note": "Runner detector awal terlalu ketat (mencari \"status\" tanpa escape); pemeriksaan manual hasil mentah menunjukkan tool benar-benar terpanggil pada link-2 dan link-3, bukan hanya link-4.",
+    "verdicts": {
+      "link-1": {
+        "url": "https://github.com/andiPangeranm142/briefminion.git",
+        "llm_live": "NOT VERIFIED",
+        "reason": "Model menolak memanggil tool di kedua attempt (grounding refusal: Missing exact-date evidence).",
+        "deterministic_crosscheck_2026-11-30": "PASS, HTTP 200"
+      },
+      "link-2": {
+        "url": "https://www.youtube.com/watch?v=nSxZCcTDRuU",
+        "llm_live": "PASS",
+        "reason": "Attempt 1 mengembalikan output tool JSON lengkap: status PASS, HTTP 200. Attempt 2 tool terpanggil lagi tapi koneksi putus (RemoteProtocolError, transient).",
+        "deterministic_crosscheck_2026-11-29": "PASS, HTTP 200"
+      },
+      "link-3": {
+        "url": "https://dorahacks.io/build/51475",
+        "llm_live": "PASS",
+        "reason": "Kedua attempt mengembalikan verdict tool: HTTP 200 (attempt 1 sebagai teks evidence, attempt 2 sebagai JSON lengkap status PASS).",
+        "deterministic_crosscheck_2026-11-29": "PASS, HTTP 200"
+      },
+      "link-4": {
+        "url": "https://dorahacks.io/hackathon/2418/detail",
+        "llm_live": "PASS",
+        "reason": "Attempt 1 mengembalikan output tool verbatim: status PASS, HTTP 200.",
+        "deterministic_crosscheck_2026-11-29": "PASS, HTTP 200"
+      },
+      "link-5": {
+        "url": "https://github.com/OpenMinion/openminion",
+        "llm_live": "NOT VERIFIED",
+        "reason": "Kedua attempt kena RATE_LIMITED free-models-per-day (kuota harian habis setelah 7 turn; tanpa kredit berbayar).",
+        "deterministic_crosscheck_2026-11-30": "PASS, HTTP 200"
+      }
+    },
+    "summary": "Live via LLM loop: 3/5 PASS (link-2, link-3, link-4). 1/5 ditolak model (link-1), 1/5 terblokir kuota (link-5). Deterministic engine: 5/5 PASS, jadi laporan 10/10 PASS tetap utuh."
+  }
+}
